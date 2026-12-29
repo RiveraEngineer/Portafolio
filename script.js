@@ -24,6 +24,7 @@
       el.setAttribute("aria-label", el.getAttribute(lang === "es" ? "data-label-es" : "data-label-en"));
     });
     if (remember) save("sarm-lang", lang);
+    settle();
   }
   document.querySelectorAll("[data-lang-btn]").forEach(function (btn) {
     btn.addEventListener("click", function () { setLang(btn.getAttribute("data-lang-btn"), true); });
@@ -69,6 +70,7 @@
   window.addEventListener("hashchange", function () {
     var wasCase = body.classList.contains("in-case");
     var state = openCase();
+    settle();
     document.querySelectorAll("video").forEach(function (v) { if (!v.offsetParent && !v.paused) v.pause(); });
     if (state.open) {
       if (state.el === state.open) jump(0);
@@ -86,6 +88,32 @@
     else restore = !!link.closest(".back") && homeScroll > 0;
   });
   openCase();
+
+  function settle() {
+    document.querySelectorAll(".sub-sec p.just").forEach(function (p) {
+      var btn = p.querySelector(".more");
+      if (!btn) return;
+      btn.classList.remove("own");
+      var open = p.closest(".sub-sec").classList.contains("is-open");
+      var lines = p.querySelector(open ? ".rest" : ".lead").getClientRects();
+      if (lines.length && btn.getBoundingClientRect().top >= lines[lines.length - 1].bottom - 2) btn.classList.add("own");
+    });
+  }
+  document.addEventListener("click", function (ev) {
+    var more = ev.target.closest ? ev.target.closest(".more") : null;
+    if (!more) return;
+    var area = more.closest(".sub-sec");
+    var open = !area.classList.contains("is-open");
+    area.classList.toggle("is-open", open);
+    area.querySelectorAll(".more").forEach(function (btn) { btn.setAttribute("aria-expanded", String(open)); });
+    settle();
+    var head = document.querySelector(".masthead");
+    var under = head && getComputedStyle(head).position === "sticky" ? head.offsetHeight : 0;
+    if (!open && area.getBoundingClientRect().top < under) area.scrollIntoView({ block: "start", behavior: "instant" });
+  });
+  window.addEventListener("resize", settle);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(settle);
+  settle();
 
   var viewer = document.getElementById("viewer");
   if (viewer && typeof viewer.showModal === "function") {
